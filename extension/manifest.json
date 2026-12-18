@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "DSH Edge Browser Enhancer",
+  "short_name": "DSH Edge Bridge",
+  "version": "1.0.0",
+  "description": "Lets DeepSeek Harness inspect pages, click, type, run page code and move cookies in this Edge browser over a loopback-only bridge.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqISJTIBVYHW0eOJHlSqnfYk2oZrhFP40prDuXmdWeouuMIOGCfhH8HFePYo5ZoLmJA7ieXDkvy5SbBi0Dqgyv71dKuFREW77lROtCVf35X0k01jgkZV8KkBQ33xdII+UwU/Lun6b8ghONkR3GMtE0xSsiby4yPzUDnDrwZVacbn6RFDH/oz05pe8oM91KqTeE6SESVjK/2AeXcfV3VVBfHuCRLovrT3HdVPesHolA+TbN7fT4JQJiWphExtvpudOua8TA//5zPgR1Rlg82NF60bwgjS0rm4b5wL4/9WQbmlybLFezYJV12fkddhJuwdihbyGftDF8CRNskBPabs8kQIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "cookies",
+    "storage",
+    "debugger",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "DSH Edge Browser Enhancer",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

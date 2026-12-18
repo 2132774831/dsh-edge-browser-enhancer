@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Edge browser enhancer",
+    "description": "Lets DeepSeek Harness operate your real Microsoft Edge: read page snapshots, click with trusted mouse or DOM events, type text, run or modify page code, and keep HttpOnly login cookies in a local Windows DPAPI-encrypted vault. Load the bundled extension folder once from Edge's extensions page; all traffic stays on loopback and cookie values are never printed."
+  }
+}

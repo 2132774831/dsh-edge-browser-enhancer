@@ -1,0 +1,173 @@
+:root {
+  color-scheme: light dark;
+  font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  --bg: #f4f7f9;
+  --card: #ffffff;
+  --text: #1d2d35;
+  --muted: #657983;
+  --line: #dbe4e8;
+  --accent: #236b82;
+  --accent-ink: #ffffff;
+  --ok: #2c8a62;
+  --off: #9aa8af;
+  --warn: #b45536;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10171b;
+    --card: #172127;
+    --text: #e7eff3;
+    --muted: #9cb0ba;
+    --line: #2c3d46;
+    --accent: #63b7d0;
+    --accent-ink: #0d1b21;
+    --ok: #66c89b;
+    --off: #60737c;
+    --warn: #f09573;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 360px;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.sub {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.status {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.dot.on { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent); }
+.dot.off { background: var(--off); }
+.dot.busy { background: var(--warn); }
+
+.status strong { font-size: 12px; }
+.detail { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; word-break: break-word; }
+
+.current {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.label { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.tab-title { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.tab-url { overflow: hidden; color: var(--muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+input[type="text"] {
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+  background: var(--card);
+  color: var(--text);
+  font: 11.5px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent); }
+
+.actions { display: flex; gap: 8px; }
+
+button {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+button:hover { border-color: var(--accent); }
+button:disabled { cursor: default; opacity: 0.55; }
+button.primary { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+button.primary:hover { filter: brightness(1.05); }
+
+.notice { min-height: 16px; margin: -4px 0 0; color: var(--warn); font-size: 11px; line-height: 1.4; }
+
+footer { padding-top: 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+footer p { margin: 8px 0 0; }
+footer .meta { opacity: 0.8; }
+code { font-size: 0.95em; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+.advanced {
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.advanced summary { cursor: pointer; user-select: none; }
+.advanced[open] summary { margin-bottom: 9px; color: var(--text); }
+.advanced .field { margin-bottom: 8px; }
+.advanced button { width: 100%; }

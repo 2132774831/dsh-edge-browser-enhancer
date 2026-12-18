@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+*.log
+*.tmp
+*.bak
+*.pem
+*.key
+cookie-vault*
+.credentials*
+**/data/
+.DS_Store
+Thumbs.db

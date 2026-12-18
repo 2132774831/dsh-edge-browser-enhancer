@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DSH Browser Bridge</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="card">
+    <header class="head">
+      <img src="icons/icon48.png" alt="" class="logo">
+      <div>
+        <h1>DSH Edge Browser Enhancer</h1>
+        <p class="sub">DeepSeek Harness 的本机浏览器桥接</p>
+      </div>
+    </header>
+
+    <section class="status" aria-live="polite">
+      <span id="dot" class="dot off"></span>
+      <div>
+        <strong id="statusText">正在检查连接…</strong>
+        <p id="statusDetail" class="detail"></p>
+      </div>
+    </section>
+
+    <section class="current">
+      <span class="label">当前标签页</span>
+      <strong id="tabTitle" class="tab-title">—</strong>
+      <span id="tabUrl" class="tab-url"></span>
+    </section>
+
+    <div class="actions">
+      <button id="reconnect" class="primary" type="button">重新连接</button>
+    </div>
+    <p id="notice" class="notice" role="alert"></p>
+
+    <details class="advanced">
+      <summary>高级：桥接地址</summary>
+      <label class="field">
+        <span>DSH 桥接地址（仅在 DSH 插件改动端口时需要）</span>
+        <input id="endpoint" type="text" spellcheck="false" autocomplete="off" value="ws://127.0.0.1:47831/ws">
+      </label>
+      <button id="save" type="button">保存并连接</button>
+    </details>
+
+    <footer>
+      <p>只连接本机 loopback（<code>127.0.0.1</code> / <code>localhost</code>）；页面操作由 DSH 的 <code>edge_*</code> 工具发起。</p>
+      <p class="meta" id="meta"></p>
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
