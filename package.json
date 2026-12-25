@@ -1,8 +1,8 @@
 {
   "name": "dsh-edge-browser-enhancer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Edge 浏览器增强：让 DeepSeek Harness 在真实 Edge 中读取页面、点击、输入、执行页面脚本并加密保存登录态 Cookie。",
+  "description": "Edge 浏览器增强：让 DeepSeek Harness 在真实 Edge 中快照页面、读取折叠/隐藏文字、截图、点击、输入、执行脚本并加密保存登录态 Cookie。",
   "type": "module",
   "engines": {
     "dsh": "^0.3.0-rc.4"

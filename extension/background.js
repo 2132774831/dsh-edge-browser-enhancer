@@ -4,7 +4,7 @@
  */
 
 const DEFAULT_ENDPOINT = 'ws://127.0.0.1:47831/ws'
-const BRIDGE_VERSION = '1.0.0'
+const BRIDGE_VERSION = '1.1.0'
 const PROTOCOL_VERSION = 1
 const RECONNECT_ALARM = 'dsh-edge-bridge-reconnect'
 const MAX_EVAL_CHARS = 120000
@@ -371,6 +371,8 @@ function pageAction(op, params) {
     const textLimit = clampInt(p.textLimit, 0, 12000, 3000)
     const rootSelector = typeof p.rootSelector === 'string' ? p.rootSelector.trim() : ''
     const includeText = p.includeText !== false
+    const includeHidden = p.includeHidden === true
+    const hiddenTextLimit = clampInt(p.hiddenTextLimit, 0, 20000, 4000)
     let scope = doc.body || doc.documentElement
     if (rootSelector) {
       scope = invalidSelector(rootSelector) ? null : queryDeep(doc, rootSelector)
@@ -381,6 +383,7 @@ function pageAction(op, params) {
         scopeFound: false, elements: [], totalMatches: 0, elementsTruncated: false,
         viewport: { width: window.innerWidth, height: window.innerHeight, scrollX: window.scrollX, scrollY: window.scrollY, scrollHeight: doc.documentElement.scrollHeight },
         text: '', textTruncated: false, totalTextChars: 0,
+        hiddenText: '', hiddenTextTruncated: false, totalHiddenTextChars: 0, includeHidden, hiddenTextLimit,
       }
     }
     const candidates = collectDeep(scope)
@@ -408,6 +411,80 @@ function pageAction(op, params) {
       totalTextChars = normalized.length
       text = normalized.slice(0, textLimit)
     }
+    let hiddenText = ''
+    let hiddenTextTruncated = false
+    let totalHiddenTextChars = 0
+    if (includeHidden && hiddenTextLimit > 0) {
+      // innerText only covers rendered light-DOM text. For includeHidden, walk
+      // the DOM (and open shadow roots) to collect collapsed/hidden text plus
+      // text that innerText skips inside shadow trees. Script/style/template
+      // contents are ignored, and duplicate lines are collapsed.
+      const collected = []
+      const seen = new Set()
+      const addText = (value) => {
+        const parts = String(value == null ? '' : value).split(/\n+/)
+        for (const part of parts) {
+          const line = part.replace(/[ \t]+/g, ' ').trim()
+          if (!line || seen.has(line)) continue
+          seen.add(line)
+          collected.push(line)
+        }
+      }
+      const walkHidden = (node, inShadow, hiddenAncestor) => {
+        if (!node) return
+        if (node.nodeType === 3) {
+          if (inShadow || hiddenAncestor) addText(node.nodeValue)
+          return
+        }
+        if (node.nodeType !== 1 && node.nodeType !== 11) return
+        if (node.nodeType === 11) {
+          for (const child of Array.from(node.childNodes || [])) walkHidden(child, inShadow, hiddenAncestor)
+          return
+        }
+        const tag = String(node.tagName || '').toUpperCase()
+        if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(tag)) return
+        if (tag === 'SUMMARY' && !hiddenAncestor && node.parentElement
+          && String(node.parentElement.tagName || '').toUpperCase() === 'DETAILS'
+          && isVisible(node.parentElement)) return
+        let visible = isVisible(node)
+        if (!visible && tag === 'OPTION' && node.parentElement) visible = isVisible(node.parentElement)
+        let hiddenByClosedDetails = false
+        try {
+          const closed = node.closest ? node.closest('details:not([open])') : null
+          if (closed) {
+            const summary = Array.from(closed.children || []).find((child) => String(child.tagName || '').toUpperCase() === 'SUMMARY')
+            if (!(summary && (summary === node || summary.contains(node)))) hiddenByClosedDetails = true
+          }
+        } catch { /* ignore */ }
+        const hidden = hiddenAncestor || !visible || hiddenByClosedDetails
+        if (hidden || inShadow) {
+          for (const attr of ['aria-label', 'title', 'alt', 'placeholder']) {
+            const attrValue = clean(node.getAttribute(attr))
+            if (attrValue) addText(attrValue)
+          }
+        }
+        if (node.shadowRoot) {
+          for (const child of Array.from(node.shadowRoot.childNodes || [])) walkHidden(child, true, hidden)
+        }
+        const isClosedDetails = tag === 'DETAILS' && !node.open
+        const summaryChild = isClosedDetails
+          ? Array.from(node.children || []).find((child) => String(child.tagName || '').toUpperCase() === 'SUMMARY')
+          : null
+        for (const child of Array.from(node.childNodes || [])) {
+          let childHidden = hidden
+          if (isClosedDetails) {
+            const inSummary = Boolean(summaryChild && (child === summaryChild || summaryChild.contains(child)))
+            childHidden = inSummary ? hiddenAncestor : true
+          }
+          walkHidden(child, inShadow, childHidden)
+        }
+      }
+      walkHidden(scope, false, false)
+      const joined = collected.join('\n')
+      totalHiddenTextChars = joined.length
+      hiddenText = joined.slice(0, hiddenTextLimit)
+      hiddenTextTruncated = totalHiddenTextChars > hiddenText.length
+    }
     return {
       url: location.href,
       title: doc.title,
@@ -427,6 +504,11 @@ function pageAction(op, params) {
       text,
       textTruncated: totalTextChars > text.length,
       totalTextChars,
+      hiddenText,
+      hiddenTextTruncated,
+      totalHiddenTextChars,
+      includeHidden,
+      hiddenTextLimit,
     }
   }
 
@@ -463,6 +545,21 @@ function pageAction(op, params) {
       target: describe(el),
       disabled: Boolean(el.disabled),
       ...measured,
+    }
+  }
+
+  if (op === 'rect') {
+    if (!isVisible(el)) return { found: false, reason: 'hidden' }
+    scrollAndMeasure(el)
+    const box = el.getBoundingClientRect()
+    return {
+      found: true,
+      top: window === window.top,
+      x: box.left + window.scrollX,
+      y: box.top + window.scrollY,
+      width: box.width,
+      height: box.height,
+      target: describe(el),
     }
   }
 
@@ -787,6 +884,8 @@ async function handleSnapshot(p) {
     maxElements: clampInt(p.maxElements, 1, 300, 100),
     textLimit: clampInt(p.textLimit, 0, 12000, 3000),
     includeText: p.includeText !== false,
+    includeHidden: p.includeHidden === true,
+    hiddenTextLimit: clampInt(p.hiddenTextLimit, 0, 20000, 4000),
     rootSelector: typeof p.rootSelector === 'string' ? p.rootSelector : '',
   }
   const results = await runInFrames(tab.id, 'snapshot', params)
@@ -989,6 +1088,84 @@ async function handleEval(p) {
   return { evaluated: true, result, tab: tabSummary(after) }
 }
 
+async function handleScreenshot(p) {
+  const tab = await assertWebTab(await resolveTab(p.tabId))
+  const format = p.format === 'jpeg' ? 'jpeg' : 'png'
+  const quality = clampInt(p.quality, 1, 100, 85)
+  const fullPage = p.fullPage === true
+  const selector = typeof p.selector === 'string' ? p.selector.trim() : ''
+  if (p.waitMs) await sleep(clampInt(p.waitMs, 0, 3000, 0))
+  const result = await withDebugger(tab.id, async (send) => {
+    try {
+      await send('Page.enable')
+    } catch { /* Page.captureScreenshot still works without explicit enable on most builds */ }
+    let clip = null
+    let scale = 1
+    let target = null
+    let usedFullPage = false
+    if (selector) {
+      const rect = await firstFound(tab.id, 'rect', { selector })
+      if (!rect.found) throw new Error(`未找到可截图的可见元素：${selector}`)
+      if (!rect.top) throw new Error('selector 截图目前只支持主框架元素；iframe 内容可先按整页截图')
+      clip = {
+        x: Math.max(0, rect.x),
+        y: Math.max(0, rect.y),
+        width: Math.max(1, rect.width),
+        height: Math.max(1, rect.height),
+        scale: 1,
+      }
+      target = rect.target
+    } else if (fullPage) {
+      let metrics = null
+      try {
+        metrics = await send('Page.getLayoutMetrics')
+      } catch { /* ignore */ }
+      const size = metrics && (metrics.cssContentSize || metrics.contentSize)
+      if (size && size.width > 0 && size.height > 0) {
+        clip = { x: 0, y: 0, width: size.width, height: size.height, scale: 1 }
+        usedFullPage = true
+      }
+    }
+    let data = ''
+    if (clip) {
+      const maxPixels = 12000000
+      scale = Math.min(1, Math.sqrt(maxPixels / Math.max(1, clip.width * clip.height)))
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const params = {
+          format,
+          fromSurface: true,
+          captureBeyondViewport: true,
+          clip: { ...clip, scale },
+        }
+        if (format === 'jpeg') params.quality = quality
+        const shot = await send('Page.captureScreenshot', params)
+        data = String((shot && shot.data) || '')
+        if (data && data.length <= 5500000) break
+        data = ''
+        if (attempt < 2) scale *= 0.65
+      }
+      if (!data) throw new Error('截图过大，无法通过本机桥接返回；请用 selector 缩小范围或改用 format=jpeg')
+    } else {
+      const params = { format, fromSurface: true }
+      if (format === 'jpeg') params.quality = quality
+      const shot = await send('Page.captureScreenshot', params)
+      data = String((shot && shot.data) || '')
+      if (!data) throw new Error('截图结果为空')
+    }
+    return {
+      data,
+      format,
+      fullPage: usedFullPage,
+      selector: selector || null,
+      target,
+      scaled: scale < 0.999,
+      scale: Math.round(scale * 1000) / 1000,
+    }
+  })
+  const after = await chrome.tabs.get(tab.id)
+  return { ...result, tab: tabSummary(after) }
+}
+
 async function handleWait(p) {
   const tab = await assertWebTab(await resolveTab(p.tabId))
   if (!p.selector && !p.text && !p.urlContains && !p.load) {
@@ -1125,6 +1302,7 @@ async function dispatchRequest(method, params) {
     case 'type': return handleType(params || {})
     case 'key': return handleKey(params || {})
     case 'eval': return handleEval(params || {})
+    case 'screenshot': return handleScreenshot(params || {})
     case 'wait': return handleWait(params || {})
     case 'cookie': return handleCookie(params || {})
     default: throw new Error(`未知的桥接方法：${method}`)

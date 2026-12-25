@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Edge 浏览器增强",
-    "description": "让 DeepSeek Harness 直接操作你真实的 Microsoft Edge：读取页面快照、用真实鼠标或 DOM 方式点击按钮、输入文字、执行或修改网页代码，并把含 HttpOnly 的登录态 Cookie 用 Windows DPAPI 加密保存在本机。需要在 Edge 的扩展页加载插件自带的 extension 文件夹；只通过本机回环地址通信，Cookie 值不会输出到回复。"
+    "description": "让 DeepSeek Harness 直接操作你真实的 Microsoft Edge：读取页面快照与折叠/隐藏文字、截图（视口/整页/元素）、用真实鼠标或 DOM 方式点击按钮、输入文字、执行或修改网页代码，并把含 HttpOnly 的登录态 Cookie 用 Windows DPAPI 加密保存在本机。需要在 Edge 的扩展页加载插件自带的 extension 文件夹；只通过本机回环地址通信，Cookie 值不会输出到回复。"
   }
 }

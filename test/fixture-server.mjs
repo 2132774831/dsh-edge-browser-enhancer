@@ -72,6 +72,19 @@ const html = `<!doctype html>
     <span id="shadow-result" class="result">等待影子按钮</span>
   </section>
 
+  <section id="hidden-section">
+    <h2>隐藏与折叠文字测试</h2>
+    <details id="hidden-details">
+      <summary>展开查看更多</summary>
+      <p>折叠段落：老板的暗号是蓝鲸。</p>
+      <div>折叠里的第二行文字。</div>
+    </details>
+    <div style="display:none">隐藏DIV：只有DOM里才有这段字。</div>
+    <p hidden>hidden属性：不可见但存在。</p>
+    <div aria-hidden="true" style="display:none">aria隐藏：这是额外暗号。</div>
+    <button type="button" aria-label="隐藏按钮的无障碍说明" style="display:none">隐藏按钮</button>
+  </section>
+
   <section>
     <h2>iframe 测试</h2>
     <iframe id="frame" srcdoc="<button id='frame-btn' onclick='this.textContent=&quot;框架按钮已点击&quot;'>框架按钮</button>"></iframe>
@@ -95,7 +108,7 @@ const html = `<!doctype html>
     })
     const host = document.getElementById('shadow-host')
     const shadow = host.attachShadow({ mode: 'open' })
-    shadow.innerHTML = '<button id="shadow-btn">影子按钮</button>'
+    shadow.innerHTML = '<button id="shadow-btn">影子按钮</button><p>影子里的补充文字</p>'
     shadow.getElementById('shadow-btn').addEventListener('click', () => {
       document.getElementById('shadow-result').textContent = '影子按钮已触发'
     })
@@ -124,8 +137,8 @@ const server = http.createServer((req, res) => {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
       'Set-Cookie': [
-        'session_id=secret-http-only-123; HttpOnly; Path=/; Max-Age=3600; SameSite=Lax',
-        'theme=amber; Path=/; Max-Age=3600; SameSite=Lax',
+        'dsh_edge_test_session=secret-http-only-123; HttpOnly; Path=/; Max-Age=3600; SameSite=Lax',
+        'dsh_edge_test_theme=amber; Path=/; Max-Age=3600; SameSite=Lax',
       ],
     })
     res.end(html)
@@ -133,7 +146,7 @@ const server = http.createServer((req, res) => {
   }
   if (url.pathname === '/api/session') {
     const cookies = parseCookies(req)
-    const body = JSON.stringify({ authenticated: cookies.session_id === 'secret-http-only-123', names: Object.keys(cookies).sort() })
+    const body = JSON.stringify({ authenticated: cookies.dsh_edge_test_session === 'secret-http-only-123', names: Object.keys(cookies).sort() })
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
     res.end(body)
     return
